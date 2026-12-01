@@ -1,27 +1,12 @@
-import { 
-  collection, 
-  addDoc, 
-  deleteDoc, 
-  doc, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy, 
-  serverTimestamp,
-  Timestamp 
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Child } from "@/types/schema";
+import { apiRequest, hydrateChild } from "./_client";
 
-const COLLECTION_NAME = "children";
-
-// Input Form Data Anak
 export interface CreateChildInput {
   name: string;
   nik: string;
   gender: "L" | "P";
   pob: string;
-  dob: string; 
+  dob: string;
   parentName: string;
   parentId?: string;
   posyanduId: string;
@@ -29,75 +14,65 @@ export interface CreateChildInput {
   initialHeight: number;
 }
 
-export const addChild = async (data: CreateChildInput) => {
-  try {
-    const docData = {
-      ...data,
-      dob: Timestamp.fromDate(new Date(data.dob)),
-      createdAt: serverTimestamp(),
-    };
-    
-    const docRef = await addDoc(collection(db, COLLECTION_NAME), docData);
-    return docRef.id;
-  } catch (error) {
-    console.error("Error adding child:", error);
-    throw error;
-  }
+export const addChild = async (data: CreateChildInput): Promise<string> => {
+  const res = await apiRequest<{ id: string }>("/api/children", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+  return res.id;
 };
 
 export const getChildrenByPosyandu = async (posyanduId: string): Promise<Child[]> => {
+  const params = new URLSearchParams({ posyanduId });
+  const res = await apiRequest<{ children: Child[] }>(`/api/children?${params}`);
+  return res.children.map(hydrateChild);
+};
+
+export const getChildrenByParent = async (parentId: string): Promise<Child[]> => {
+  const params = new URLSearchParams({ parentId });
+  const res = await apiRequest<{ children: Child[] }>(`/api/children?${params}`);
+  return res.children.map(hydrateChild);
+};
+
+export const getChildById = async (id: string): Promise<Child | null> => {
   try {
-    const q = query(
-      collection(db, COLLECTION_NAME), 
-      where("posyanduId", "==", posyanduId)
+    const res = await apiRequest<{ child: Child }>(
+      `/api/children/${encodeURIComponent(id)}`
     );
-    
-    const querySnapshot = await getDocs(q);
-    
-    const list = querySnapshot.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        dob: data.dob?.toDate ? data.dob.toDate() : new Date(data.dob),
-      } as Child;
-    });
-
-    list.sort((a, b) => a.name.localeCompare(b.name));
-    return list;
-
-  } catch (error) {
-    console.error("Error fetching children:", error);
-    throw error;
+    return hydrateChild(res.child);
+  } catch {
+    return null;
   }
 };
 
-// --- [BARU] Fungsi untuk Dashboard Monitoring ---
 export const getAllChildren = async (): Promise<Child[]> => {
-  try {
-    // Kita ambil semua data untuk perhitungan statistik global/regional
-    const q = query(collection(db, COLLECTION_NAME));
-    const querySnapshot = await getDocs(q);
-    
-    return querySnapshot.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        dob: data.dob?.toDate ? data.dob.toDate() : new Date(data.dob),
-      } as Child;
-    });
-  } catch (error) {
-    console.error("Error fetching all children:", error);
-    throw error;
-  }
+  const res = await apiRequest<{ children: Child[] }>("/api/children");
+  return res.children.map(hydrateChild);
 };
 
-export const deleteChild = async (id: string) => {
-  try {
-    await deleteDoc(doc(db, COLLECTION_NAME, id));
-  } catch (error) {
-    console.error("Error deleting child:", error);
-    throw error;
-  }
+export const updateChild = async (
+  id: string,
+  data: Partial<{
+    name: string;
+    nik: string;
+    pob: string;
+    dob: Date | string;
+    parentName: string;
+    parentId: string | null;
+  }>
+): Promise<Child> => {
+  const res = await apiRequest<{ child: Child }>(
+    `/api/children/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }
+  );
+  return hydrateChild(res.child);
+};
+
+export const deleteChild = async (id: string): Promise<void> => {
+  await apiRequest(`/api/children/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 };

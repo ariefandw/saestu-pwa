@@ -95,7 +95,7 @@ export default function UsersPage() {
       showToast("Pengguna berhasil didaftarkan! ✅", "success");
     } catch (err: any) {
       console.error(err);
-      if (err.code === "auth/email-already-in-use") {
+      if (err.message?.includes("sudah terdaftar")) {
         showToast("Email tersebut sudah terdaftar!", "error");
       } else {
         showToast("Gagal membuat user baru.", "error");
@@ -117,7 +117,7 @@ export default function UsersPage() {
     }
   };
 
-  const getPuskesmasName = (id?: string) => {
+  const getPuskesmasName = (id?: string | null) => {
     if (!id) return "-";
     return puskesmasEntities.find(p => p.id === id)?.name || "Unknown";
   };

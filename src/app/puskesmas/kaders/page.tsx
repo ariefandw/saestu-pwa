@@ -77,14 +77,14 @@ export default function PuskesmasKaderPage() {
     try {
       await createUser({
           ...formData,
-          puskesmasId: userProfile?.puskesmasId 
+          puskesmasId: userProfile?.puskesmasId ?? undefined
       });
       await fetchData();
       setIsModalOpen(false);
       setFormData({ email: "", password: "", name: "", role: "kader", posyanduId: "", puskesmasId: "" });
       showToast("Akun Kader berhasil dibuat! ✅", "success");
     } catch (err: any) {
-      if (err.code === "auth/email-already-in-use") showToast("Email sudah terdaftar!", "error");
+      if (err.message?.includes("sudah terdaftar")) showToast("Email sudah terdaftar!", "error");
       else showToast("Gagal membuat user.", "error");
     } finally { setIsSubmitting(false); }
   };
@@ -99,7 +99,7 @@ export default function PuskesmasKaderPage() {
     }
   };
 
-  const getPosyanduName = (id?: string) => myPosyandus.find(p => p.id === id)?.name || "Posyandu Tidak Diketahui";
+  const getPosyanduName = (id?: string | null) => myPosyandus.find(p => p.id === id)?.name || "Posyandu Tidak Diketahui";
 
   // --- SMART FILTERING ---
   const processedKaders = useMemo(() => {

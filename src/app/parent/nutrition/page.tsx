@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { collection, query, where, getDocs, orderBy, limit, doc, getDoc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { Child, Measurement, Posyandu } from "@/types/schema";
+import { Child, Measurement } from "@/types/schema";
+import { getChildrenByParent } from "@/lib/services/children";
+import { getMeasurementsByChild, saveMeasurementAiRecommendation } from "@/lib/services/measurements";
+import { getPosyanduById } from "@/lib/services/posyandu";
 import { getMasterFoods } from "@/lib/services/nutrition";
 import { calculateAgeInMonths } from "@/lib/who-standards";
 
@@ -55,23 +56,16 @@ export default function App() {
     const initData = async () => {
       if (!userProfile?.uid) return;
       try {
-        const childQ = query(collection(db, "children"), where("parentId", "==", userProfile.uid), limit(1));
-        const childSnap = await getDocs(childQ);
-        
-        if (!childSnap.empty) {
-          const childData = { id: childSnap.docs[0].id, ...childSnap.docs[0].data() } as Child;
+        const myChildren = await getChildrenByParent(userProfile.uid);
+
+        if (myChildren.length > 0) {
+          const childData = myChildren[0];
           setChild(childData);
 
-          const measQ = query(
-            collection(db, "measurements"), 
-            where("childId", "==", childData.id), 
-            orderBy("date", "desc"), 
-            limit(1)
-          );
-          const measSnap = await getDocs(measQ);
-          
-          if (!measSnap.empty) {
-            const measurementData = { id: measSnap.docs[0].id, ...measSnap.docs[0].data() } as Measurement;
+          const measList = await getMeasurementsByChild(childData.id);
+
+          if (measList.length > 0) {
+            const measurementData = measList[0];
             setLastMeasurement(measurementData);
 
             if ((measurementData as any).aiRecommendation) {
@@ -79,7 +73,7 @@ export default function App() {
               setIsFromHistory(true);
             }
           } else {
-            const dob = childData.dob instanceof Date ? childData.dob : (childData.dob as any).toDate();
+            const dob = childData.dob instanceof Date ? childData.dob : new Date(childData.dob);
             const ageMonths = calculateAgeInMonths(dob);
             setLastMeasurement({
               id: "initial",
@@ -131,10 +125,8 @@ export default function App() {
     setAiError("");
 
     try {
-      const posyanduRef = doc(db, "posyandus", child.posyanduId);
-      const posyanduSnap = await getDoc(posyanduRef);
-      if (!posyanduSnap.exists()) throw new Error("Data wilayah tidak ditemukan.");
-      const posyanduData = posyanduSnap.data() as Posyandu;
+      const posyanduData = await getPosyanduById(child.posyanduId);
+      if (!posyanduData) throw new Error("Data wilayah tidak ditemukan.");
 
       const masterFoods = await getMasterFoods(posyanduData.puskesmasId);
       if (masterFoods.length === 0) {
@@ -170,10 +162,9 @@ export default function App() {
       setIsFromHistory(false); 
 
       if (lastMeasurement.id !== "initial") {
-        const measRef = doc(db, "measurements", lastMeasurement.id);
-        updateDoc(measRef, {
-          aiRecommendation: data
-        }).catch(err => console.error("Gagal menyimpan riwayat AI:", err));
+        saveMeasurementAiRecommendation(lastMeasurement.id, data).catch((err) =>
+          console.error("Gagal menyimpan riwayat AI:", err)
+        );
       }
 
     } catch (err: any) {

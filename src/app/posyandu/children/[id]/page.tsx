@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { doc, getDoc, updateDoc, deleteDoc, query, collection, where, orderBy, limit, getDocs } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Child, Measurement } from "@/types/schema";
-import { getMeasurementsByChild } from "@/lib/services/measurements";
-import { deleteChild } from "@/lib/services/children"; 
+import {
+  getMeasurementsByChild,
+  updateMeasurement,
+  deleteMeasurement,
+} from "@/lib/services/measurements";
+import { getChildById, updateChild, deleteChild } from "@/lib/services/children"; 
 import { calculateAgeInMonths } from "@/lib/who-standards";
 import ChildMedicalHistory from "@/components/medical/ChildMedicalHistory";
 import { 
@@ -73,33 +75,26 @@ export default function ChildDetailPage() {
 
   const ensureDate = (date: any): Date => {
     if (date instanceof Date) return date;
-    if (date && typeof date.toDate === 'function') return date.toDate();
     return new Date(date);
   };
 
   const initData = async () => {
     if (!params.id) return;
     try {
-      const childRef = doc(db, "children", params.id as string);
-      const childSnap = await getDoc(childRef);
-      
-      if (childSnap.exists()) {
-        const childData = { 
-          id: childSnap.id, 
-          ...childSnap.data(),
-          dob: ensureDate(childSnap.data().dob)
-        } as Child;
+      const childData = await getChildById(params.id as string);
+
+      if (childData) {
         setChild(childData);
 
         const history = await getMeasurementsByChild(childData.id);
-        
+
         // Sorting manual untuk berjaga-jaga
         const sortedHistory = history.sort((a, b) => {
            const dateA = ensureDate(a.date).getTime();
            const dateB = ensureDate(b.date).getTime();
            return dateB - dateA; // Descending (terbaru di atas)
         });
-        
+
         setMeasurements(sortedHistory);
       }
     } catch (err) {
@@ -113,33 +108,6 @@ export default function ChildDetailPage() {
   useEffect(() => {
     initData();
   }, [params.id]);
-
-  // --- SINKRONISASI DATA TERAKHIR KE DOKUMEN ANAK ---
-  const syncChildLastStatus = async (childId: string) => {
-    const mRef = collection(db, "measurements");
-    const q = query(mRef, where("childId", "==", childId), orderBy("date", "desc"), limit(1));
-    const snap = await getDocs(q);
-    
-    const childRef = doc(db, "children", childId);
-    if (!snap.empty) {
-      const last = snap.docs[0].data() as Measurement;
-      await updateDoc(childRef, {
-        lastWeight: last.weight,
-        lastHeight: last.height,
-        lastWeightStatus: last.weightStatus,
-        lastLengthStatus: last.lengthStatus,
-        lastMeasurementDate: last.date
-      });
-    } else {
-      await updateDoc(childRef, {
-        lastWeight: null,
-        lastHeight: null,
-        lastWeightStatus: "unknown",
-        lastLengthStatus: "unknown",
-        lastMeasurementDate: null
-      });
-    }
-  };
 
   // --- HANDLER HAPUS DATA ANAK ---
   const handleDeleteChild = async () => {
@@ -174,18 +142,17 @@ export default function ChildDetailPage() {
     setIsEditing(true);
 
     try {
-      const childRef = doc(db, "children", child.id);
       const updatedDob = new Date(editFormData.dob);
       const updatePayload = {
-        name: editFormData.name, 
-        nik: editFormData.nik, 
+        name: editFormData.name,
+        nik: editFormData.nik,
         pob: editFormData.pob,
-        dob: updatedDob, 
+        dob: updatedDob,
         parentName: editFormData.parentName
       };
 
-      await updateDoc(childRef, updatePayload);
-      setChild({ ...child, ...updatePayload });
+      const updated = await updateChild(child.id, updatePayload);
+      setChild(updated);
       setIsEditModalOpen(false);
       showToast("Biodata berhasil diperbarui! ✅", "success");
     } catch (error) {
@@ -199,10 +166,9 @@ export default function ChildDetailPage() {
   const handleDeleteMeasurement = async (id: string) => {
     if (confirm("Apakah Anda yakin ingin menghapus riwayat pengukuran ini?")) {
       try {
-        await deleteDoc(doc(db, "measurements", id));
+        await deleteMeasurement(id);
         showToast("Riwayat pengukuran dihapus.", "success");
-        await syncChildLastStatus(params.id as string);
-        initData(); 
+        initData();
       } catch (error) {
         showToast("Gagal menghapus riwayat.", "error");
       }
@@ -228,12 +194,11 @@ export default function ChildDetailPage() {
     e.preventDefault();
     setIsSavingMeasurement(true);
     try {
-      const mRef = doc(db, "measurements", measurementFormData.id);
       const updatedDate = new Date(measurementFormData.date);
       const updatedWeight = parseFloat(measurementFormData.weight);
       const updatedHeight = parseFloat(measurementFormData.height);
 
-      await updateDoc(mRef, {
+      await updateMeasurement(measurementFormData.id, {
         date: updatedDate,
         weight: updatedWeight,
         height: updatedHeight,
@@ -242,8 +207,7 @@ export default function ChildDetailPage() {
 
       setIsMeasurementModalOpen(false);
       showToast("Koreksi data berhasil disimpan! ✅", "success");
-      await syncChildLastStatus(params.id as string);
-      initData(); 
+      initData();
     } catch (error) {
       showToast("Gagal mengoreksi data.", "error");
     } finally {

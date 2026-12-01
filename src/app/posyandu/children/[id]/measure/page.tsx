@@ -3,9 +3,8 @@
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Child } from "@/types/schema";
+import { getChildById } from "@/lib/services/children";
 import { addMeasurement } from "@/lib/services/measurements";
 import { calculateChildZScores } from "@/lib/who-standards";
 import { differenceInMonths } from "date-fns";
@@ -155,10 +154,9 @@ function MeasurementForm() {
     const fetchChild = async () => {
       if (!id) return;
       try {
-        const docRef = doc(db, "children", id as string);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setChild({ id: docSnap.id, ...docSnap.data() } as Child);
+        const childData = await getChildById(id as string);
+        if (childData) {
+          setChild(childData);
         }
       } catch (err) {
         console.error(err);
@@ -523,7 +521,7 @@ function MeasurementForm() {
                             return null;
                         }
 
-                        const childDob = (child.dob as any)?.toDate ? (child.dob as any).toDate() : new Date(child.dob as any);
+                        const childDob = new Date(child.dob as any);
                         const measDate = formData.date ? new Date(formData.date) : new Date();
                         const ageInMonths = differenceInMonths(measDate, childDob);
                         const numHead = formData.headCircumference ? parseFloat(formData.headCircumference) : undefined;

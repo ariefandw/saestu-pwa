@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { collection, query, where, getDocs, orderBy, limit } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Child, Measurement } from "@/types/schema";
+import { getChildrenByParent } from "@/lib/services/children";
 import { getMeasurementsByChild } from "@/lib/services/measurements";
 import ChildMedicalHistory from "@/components/medical/ChildMedicalHistory";
 import { 
@@ -32,25 +31,18 @@ export default function ParentGrowthPage() {
     const fetchData = async () => {
       if (!userProfile?.uid) return;
       try {
-        const childQ = query(
-          collection(db, "children"), 
-          where("parentId", "==", userProfile.uid),
-          limit(1)
-        );
-        const childSnap = await getDocs(childQ);
-        
-        if (!childSnap.empty) {
-          const childData = { id: childSnap.docs[0].id, ...childSnap.docs[0].data() } as Child;
+        const myChildren = await getChildrenByParent(userProfile.uid);
+
+        if (myChildren.length > 0) {
+          const childData = myChildren[0];
           setChild(childData);
 
           // Ambil riwayat pengukuran lengkap
           const history = await getMeasurementsByChild(childData.id);
           // Pastikan data terurut dari yang terbaru (descending)
-          const sortedHistory = history.sort((a, b) => {
-             const dateA = a.date instanceof Date ? a.date.getTime() : (a.date as any).toMillis();
-             const dateB = b.date instanceof Date ? b.date.getTime() : (b.date as any).toMillis();
-             return dateB - dateA;
-          });
+          const sortedHistory = history.sort(
+            (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+          );
           setMeasurements(sortedHistory);
         }
       } catch (error) {
@@ -105,10 +97,7 @@ export default function ParentGrowthPage() {
                       <Clock className="w-3.5 h-3.5" /> Kondisi Terkini
                    </h4>
                    <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                      {latestMeas.date instanceof Date 
-                          ? latestMeas.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) 
-                          : new Date((latestMeas.date as any).toMillis()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-                      }
+                      {new Date(latestMeas.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                    </span>
                 </div>
 

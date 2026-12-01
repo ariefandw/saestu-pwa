@@ -85,7 +85,7 @@ export default function SeedPage() {
         <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl mb-6 flex gap-3">
            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
            <p className="text-sm text-amber-700">
-             <strong>Warning:</strong> Proses ini akan membuat akun Authentication asli. Pastikan Anda menggunakan Project Firebase Development/Test, bukan Production.
+             <strong>Warning:</strong> Proses ini akan menambahkan akun dan data dummy langsung ke database PostgreSQL aktif. Pastikan ini bukan lingkungan Production.
            </p>
         </div>
 

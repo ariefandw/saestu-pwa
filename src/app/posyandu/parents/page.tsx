@@ -91,7 +91,7 @@ export default function ParentsPage() {
       setFormData({ name: "", email: "", password: "" });
       showToast("Akun Orang Tua berhasil dibuat! 🎉", "success");
     } catch (err: any) {
-      if (err.code === "auth/email-already-in-use") {
+      if (err.message?.includes("sudah terdaftar")) {
         showToast("Email sudah terdaftar.", "error");
       } else {
         showToast("Gagal membuat akun: " + err.message, "error");
@@ -140,7 +140,7 @@ export default function ParentsPage() {
     } else if (sortBy === "nameDesc") {
         result.sort((a, b) => b.name.localeCompare(a.name));
     }
-    // Jika "newest", biarkan sesuai urutan fetch (default behavior Firebase Firestore jika tanpa orderBy)
+    // Jika "newest", biarkan sesuai urutan fetch (ordered by createdAt desc)
 
     return result;
   }, [parents, searchTerm, sortBy, domainFilter]);

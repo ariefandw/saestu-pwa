@@ -2,9 +2,8 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Posyandu } from "@/types/schema";
+import { getPosyanduById } from "@/lib/services/posyandu";
 import { getChildrenByPosyandu } from "@/lib/services/children";
 import { getParentsByPosyandu } from "@/lib/services/parents";
 import { 
@@ -39,9 +38,8 @@ export default function KaderDashboard() {
     const init = async () => {
       if (userProfile?.posyanduId) {
         try {
-          const docRef = doc(db, "posyandus", userProfile.posyanduId);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) setPosyandu({ id: docSnap.id, ...docSnap.data() } as Posyandu);
+          const posyanduData = await getPosyanduById(userProfile.posyanduId);
+          if (posyanduData) setPosyandu(posyanduData);
 
           const [kids, parents] = await Promise.all([
             getChildrenByPosyandu(userProfile.posyanduId),
@@ -51,7 +49,7 @@ export default function KaderDashboard() {
           const currentMonth = new Date().getMonth();
           const measured = kids.filter(k => {
              if(!k.lastMeasurementDate) return false;
-             const d = (k.lastMeasurementDate as any).toDate ? (k.lastMeasurementDate as any).toDate() : new Date(k.lastMeasurementDate as any);
+             const d = new Date(k.lastMeasurementDate as any);
              return d.getMonth() === currentMonth;
           }).length;
 

@@ -77,14 +77,14 @@ export default function PuskesmasDashboard() {
         
         // 4. Identifikasi Kasus Stunting Nyata & Anak Berisiko Tinggi
         const stuntedChildren = myChildren.filter(c => 
-            c.isStunted === true || (c.lastZScoreHFA !== undefined && c.lastZScoreHFA < -2)
+            c.isStunted === true || (c.lastZScoreHFA != null && c.lastZScoreHFA < -2)
         );
 
         const riskList = myChildren.filter(c => 
             c.isStunted === true || 
-            (c.lastZScoreHFA !== undefined && c.lastZScoreHFA < -2) ||
+            (c.lastZScoreHFA != null && c.lastZScoreHFA < -2) ||
             c.isWasted === true ||
-            (c.lastZScoreWFH !== undefined && c.lastZScoreWFH < -2) ||
+            (c.lastZScoreWFH != null && c.lastZScoreWFH < -2) ||
             c.lastLengthStatus === 'inadequate' || 
             c.lastWeightStatus === 'inadequate'
         ).map(child => {
@@ -96,7 +96,7 @@ export default function PuskesmasDashboard() {
         const currentMonth = new Date().getMonth();
         const activeMeasurementCount = myChildren.filter(c => {
             if (!c.lastMeasurementDate) return false;
-            const d = (c.lastMeasurementDate as any).toDate ? (c.lastMeasurementDate as any).toDate() : new Date(c.lastMeasurementDate as any);
+            const d = new Date(c.lastMeasurementDate as any);
             return d.getMonth() === currentMonth;
         }).length;
 
@@ -116,7 +116,7 @@ export default function PuskesmasDashboard() {
 
         myChildren.forEach(c => {
            // Aggregasi Berat (WFA / Velocity)
-           if (c.lastZScoreWFA !== undefined) {
+           if (c.lastZScoreWFA != null) {
               if (c.lastZScoreWFA < -2) wKurang++;
               else if (c.lastZScoreWFA > 1) wLebih++;
               else wNormal++;
@@ -129,7 +129,7 @@ export default function PuskesmasDashboard() {
            }
 
            // Aggregasi Tinggi (HFA / Stunting vs Normal)
-           if (c.lastZScoreHFA !== undefined) {
+           if (c.lastZScoreHFA != null) {
               if (c.lastZScoreHFA < -2) hStunting++;
               else hNormal++;
            } else if (c.isStunted) {

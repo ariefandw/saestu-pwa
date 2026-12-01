@@ -182,8 +182,6 @@ export default function ChildrenPage() {
       const getTime = (val: any) => {
         if (!val) return 0;
         if (val instanceof Date) return val.getTime();
-        if (typeof val.toDate === "function") return val.toDate().getTime();
-        if (typeof val === "object" && typeof val.seconds === "number") return val.seconds * 1000;
         const d = new Date(val);
         return isNaN(d.getTime()) ? 0 : d.getTime();
       };
@@ -206,8 +204,8 @@ export default function ChildrenPage() {
         result.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sortBy === "ageAsc") {
         result.sort((a, b) => {
-           const ageA = calculateAgeInMonths(a.dob instanceof Date ? a.dob : (a.dob as any).toDate());
-           const ageB = calculateAgeInMonths(b.dob instanceof Date ? b.dob : (b.dob as any).toDate());
+           const ageA = calculateAgeInMonths(a.dob instanceof Date ? a.dob : new Date(a.dob));
+           const ageB = calculateAgeInMonths(b.dob instanceof Date ? b.dob : new Date(b.dob));
            return ageA - ageB;
         });
     }
@@ -352,7 +350,7 @@ export default function ChildrenPage() {
         ) : (
           // DATA LIST (CONTACT STYLE)
           processedChildren.map((child) => {
-            const age = calculateAgeInMonths(child.dob instanceof Date ? child.dob : (child.dob as any).toDate());
+            const age = calculateAgeInMonths(child.dob instanceof Date ? child.dob : new Date(child.dob));
             const hasData = Boolean(
               (child.lastWeight !== undefined && child.lastWeight !== null && child.lastWeight > 0) ||
               (child.lastHeight !== undefined && child.lastHeight !== null && child.lastHeight > 0) ||

@@ -2,9 +2,9 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { useState, useEffect } from "react";
-import { collection, query, where, getDocs, limit, doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { Child, Posyandu } from "@/types/schema";
+import { Child } from "@/types/schema";
+import { getChildrenByParent } from "@/lib/services/children";
+import { getPosyanduById } from "@/lib/services/posyandu";
 import { 
   User, 
   Baby, 
@@ -32,19 +32,17 @@ export default function ParentProfilePage() {
       if (!userProfile?.uid) return;
       
       // 1. Ambil data anak
-      const q = query(collection(db, "children"), where("parentId", "==", userProfile.uid), limit(1));
-      const snap = await getDocs(q);
+      const myChildren = await getChildrenByParent(userProfile.uid);
       
-      if (!snap.empty) {
-        const childData = { id: snap.docs[0].id, ...snap.docs[0].data() } as Child;
+      if (myChildren.length > 0) {
+        const childData = myChildren[0];
         setChild(childData);
 
         // 2. Ambil nama Posyandu tempat anak terdaftar
         try {
-           const posyanduRef = doc(db, "posyandus", childData.posyanduId);
-           const posyanduSnap = await getDoc(posyanduRef);
-           if (posyanduSnap.exists()) {
-              setPosyanduName(posyanduSnap.data().name);
+           const posyanduData = await getPosyanduById(childData.posyanduId);
+           if (posyanduData) {
+              setPosyanduName(posyanduData.name);
            }
         } catch (error) {
            console.error("Gagal mengambil data Posyandu", error);

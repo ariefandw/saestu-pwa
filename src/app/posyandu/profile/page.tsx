@@ -2,8 +2,7 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { useState, useEffect } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getPosyanduById } from "@/lib/services/posyandu";
 import { 
   User, 
   Mail, 
@@ -28,11 +27,10 @@ export default function ProfilePage() {
     const fetchPosyanduName = async () => {
       if (userProfile?.posyanduId) {
         try {
-          const docRef = doc(db, "posyandus", userProfile.posyanduId);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setPosyanduName(docSnap.data().name);
-            setPosyanduVillage(docSnap.data().village || "");
+          const posyanduData = await getPosyanduById(userProfile.posyanduId);
+          if (posyanduData) {
+            setPosyanduName(posyanduData.name);
+            setPosyanduVillage(posyanduData.village || "");
           } else {
             setPosyanduName("Data Posyandu Tidak Ditemukan");
           }

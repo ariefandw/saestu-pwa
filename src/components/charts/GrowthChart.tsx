@@ -38,11 +38,8 @@ export default function GrowthChart({ measurements, gender, type }: GrowthChartP
     if (!measurements || measurements.length === 0) return [];
 
     let processedData = measurements.map(m => {
-        let dateObj: Date;
-        const rawDate = m.date as any;
-        if (rawDate && typeof rawDate.toDate === 'function') dateObj = rawDate.toDate();
-        else if (rawDate instanceof Date) dateObj = rawDate;
-        else dateObj = new Date(rawDate);
+        const rawDate = m.date;
+        const dateObj = rawDate instanceof Date ? rawDate : new Date(rawDate);
 
         let rawValue = type === "weight" ? m.weight : m.height;
         let value = typeof rawValue === 'string' ? parseFloat((rawValue as string).replace(',', '.')) : Number(rawValue);

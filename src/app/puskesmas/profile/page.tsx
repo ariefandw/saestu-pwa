@@ -29,12 +29,9 @@ export default function PuskesmasProfilePage() {
   let joinDate = "Baru Saja";
   if (userProfile.createdAt) {
       try {
-          const createdAt = userProfile.createdAt as any;
-          // Cek apakah dia punya method toDate() khas Firestore Timestamp
-          const dateObj = typeof createdAt.toDate === 'function' 
-              ? createdAt.toDate() 
-              // Jika tidak, paksa parse sebagai Date JS standar
-              : new Date(createdAt);
+          const dateObj = userProfile.createdAt instanceof Date
+              ? userProfile.createdAt
+              : new Date(userProfile.createdAt);
               
           // Validasi apakah hasil parse valid
           if (!isNaN(dateObj.getTime())) {

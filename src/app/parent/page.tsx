@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { collection, query, where, getDocs, orderBy, limit } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Child, Measurement } from "@/types/schema";
+import { getChildrenByParent } from "@/lib/services/children";
+import { getMeasurementsByChild } from "@/lib/services/measurements";
 import { calculateChildZScores } from "@/lib/who-standards";
 import { 
   Baby, 
@@ -43,18 +43,9 @@ export default function ParentDashboard() {
 
   const loadMeasurementsForChild = async (targetChild: Child) => {
     try {
-      const measQ = query(
-        collection(db, "measurements"), 
-        where("childId", "==", targetChild.id)
-      );
-      const measSnap = await getDocs(measQ);
-      if (!measSnap.empty) {
-        const list = measSnap.docs.map(d => ({ id: d.id, ...d.data() } as Measurement));
-        list.sort((a, b) => {
-          const timeA = a.date instanceof Date ? a.date.getTime() : (a.date as any)?.toMillis ? (a.date as any).toMillis() : 0;
-          const timeB = b.date instanceof Date ? b.date.getTime() : (b.date as any)?.toMillis ? (b.date as any).toMillis() : 0;
-          return timeB - timeA;
-        });
+      const list = await getMeasurementsByChild(targetChild.id);
+      if (list.length > 0) {
+        list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         setLastMeasurement(list[0]);
       } else if (targetChild.lastWeight && targetChild.lastHeight) {
         setLastMeasurement({
@@ -85,14 +76,9 @@ export default function ParentDashboard() {
     const fetchMyChild = async () => {
       if (!userProfile?.uid) return;
       try {
-        const childQ = query(
-          collection(db, "children"), 
-          where("parentId", "==", userProfile.uid)
-        );
-        const childSnap = await getDocs(childQ);
-        
-        if (!childSnap.empty) {
-          const allChildren = childSnap.docs.map(d => ({ id: d.id, ...d.data() } as Child));
+        const allChildren = await getChildrenByParent(userProfile.uid);
+
+        if (allChildren.length > 0) {
           setChildrenList(allChildren);
           const currentChild = allChildren[0];
           setChild(currentChild);
@@ -111,7 +97,7 @@ export default function ParentDashboard() {
   // Fungsi helper untuk memformat tanggal
   const formatDate = (dateData: any) => {
     if (!dateData) return "-";
-    const date = dateData instanceof Date ? dateData : new Date(dateData.toMillis());
+    const date = dateData instanceof Date ? dateData : new Date(dateData);
     return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
@@ -220,7 +206,7 @@ export default function ParentDashboard() {
                     let zWFA = lastMeasurement?.zScoreWFA;
                     let zWFH = lastMeasurement?.zScoreWFH;
 
-                    if (lastMeasurement && (zHFA === undefined || zWFA === undefined)) {
+                    if (lastMeasurement && (zHFA == null || zWFA == null)) {
                         const assessed = calculateChildZScores({
                             gender: child.gender,
                             ageInMonths: lastMeasurement.ageInMonths,
@@ -232,8 +218,8 @@ export default function ParentDashboard() {
                         zWFH = assessed.wfh.zScore;
                     }
 
-                    const isStunted = zHFA !== undefined ? zHFA < -2 : false;
-                    const isUnderweight = zWFA !== undefined ? zWFA < -2 : false;
+                    const isStunted = zHFA != null ? zHFA < -2 : false;
+                    const isUnderweight = zWFA != null ? zWFA < -2 : false;
 
                     return (
                       <div className="mt-5 grid grid-cols-2 gap-3">
@@ -252,7 +238,7 @@ export default function ParentDashboard() {
                                   >
                                       {!isUnderweight ? 'BB Normal' : 'BB Kurang'}
                                   </Badge>
-                                  {zWFA !== undefined && (
+                                  {zWFA != null && (
                                       <span className="text-xs text-slate-600 font-medium tabular-nums">
                                           Z: {zWFA > 0 ? `+${zWFA}` : zWFA} SD
                                       </span>
@@ -275,7 +261,7 @@ export default function ParentDashboard() {
                                   >
                                       {!isStunted ? 'TB Normal' : 'Stunting'}
                                   </Badge>
-                                  {zHFA !== undefined && (
+                                  {zHFA != null && (
                                       <span className="text-xs text-slate-600 font-medium tabular-nums">
                                           Z: {zHFA > 0 ? `+${zHFA}` : zHFA} SD
                                       </span>

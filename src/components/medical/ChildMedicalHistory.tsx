@@ -43,7 +43,6 @@ export default function ChildMedicalHistory({
   // Helper Date Safety
   const ensureDate = (date: any): Date => {
     if (date instanceof Date) return date;
-    if (date && typeof date.toDate === 'function') return date.toDate();
     return new Date(date);
   };
 
@@ -204,7 +203,7 @@ export default function ChildMedicalHistory({
                               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Berat Badan</p>
                               <div className="flex items-end gap-2">
                                  <p className="text-xl font-bold text-slate-900 leading-none tabular-nums">{m.weight} <span className="text-xs text-slate-500 font-normal">kg</span></p>
-                                 {m.weightIncrement !== undefined && (
+                                 {m.weightIncrement != null && (
                                    <div className={cn(
                                       "flex items-center text-xs font-semibold px-1.5 py-0.5 rounded border mb-0.5 tabular-nums",
                                       m.weightIncrement > 0 ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-rose-700 bg-rose-50 border-rose-200"
@@ -228,13 +227,13 @@ export default function ChildMedicalHistory({
                           let zWFA = m.zScoreWFA;
                           let zWFH = m.zScoreWFH;
 
-                          if (zHFA === undefined || zWFA === undefined) {
+                          if (zHFA == null || zWFA == null) {
                             const assessed = calculateChildZScores({
                               gender: child.gender,
                               ageInMonths: m.ageInMonths,
                               weight: m.weight,
                               height: m.height,
-                              headCircumference: m.headCircumference,
+                              headCircumference: m.headCircumference ?? undefined,
                             });
                             zHFA = assessed.hfa.zScore;
                             zWFA = assessed.wfa.zScore;
@@ -258,7 +257,7 @@ export default function ChildMedicalHistory({
                                 >
                                   BB/U: {zWFA > 0 ? `+${zWFA}` : zWFA} SD
                                 </Badge>
-                                {zWFH !== undefined && (
+                                {zWFH != null && (
                                   <Badge 
                                     variant={zWFH < -2 ? "danger" : zWFH > 2 ? "warning" : "success"} 
                                     className="text-xs border-0 py-0.5 font-medium"

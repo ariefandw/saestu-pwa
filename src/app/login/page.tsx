@@ -1,9 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { 
   Activity, 
@@ -80,7 +77,7 @@ export default function LoginPage() {
   }, []);
 
   // [NEW LOGIC]: Cek status login saat ini
-  const { userProfile, loading: authLoading } = useAuth();
+  const { userProfile, loading: authLoading, refreshAuth } = useAuth();
 
   // [NEW EFFECT]: Auto-Redirect jika user sebenarnya sudah login
   useEffect(() => {
@@ -98,34 +95,30 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 1. Login ke Firebase Auth
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-      // 2. Ambil data jabatan (role) dari Firestore
-      const docRef = doc(db, "users", user.uid);
-      const docSnap = await getDoc(docRef);
+      const data = await res.json();
 
-      if (docSnap.exists()) {
-        const role = docSnap.data().role;
-
-        // 3. Arahkan sesuai jabatan (Smart Role Routing)
-        if (role === "master") router.push("/master");
-        else if (role === "puskesmas") router.push("/puskesmas");
-        else if (role === "kader") router.push("/posyandu");
-        else if (role === "parent") router.push("/parent");
-        else router.push("/"); 
-      } else {
-        setError("Akun valid, tapi data profil tidak ditemukan.");
+      if (!res.ok) {
+        setError(data.error || "Email atau kata sandi yang Anda masukkan salah.");
+        return;
       }
 
+      const loggedInUser = await refreshAuth();
+      const role = loggedInUser?.role ?? data.user?.role;
+
+      if (role === "master") router.push("/master");
+      else if (role === "puskesmas") router.push("/puskesmas");
+      else if (role === "kader") router.push("/posyandu");
+      else if (role === "parent") router.push("/parent");
+      else router.push("/");
     } catch (err: any) {
       console.error(err);
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
-        setError("Email atau kata sandi yang Anda masukkan salah.");
-      } else {
-        setError("Terjadi kesalahan pada sistem. Silakan coba lagi.");
-      }
+      setError("Terjadi kesalahan pada sistem. Silakan coba lagi.");
     } finally {
       setLoading(false);
     }

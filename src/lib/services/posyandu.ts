@@ -1,87 +1,42 @@
-import { 
-  collection, 
-  addDoc, 
-  deleteDoc, 
-  doc, 
-  getDoc,
-  getDocs, 
-  query, 
-  where,
-  orderBy, 
-  serverTimestamp 
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { Posyandu } from "@/types/schema";
+import { apiRequest, hydrateCreatedAt } from "./_client";
 
-const COLLECTION_NAME = "posyandus";
-
-// Menambah Posyandu (Sekarang wajib menyertakan puskesmasId dari input)
-export const addPosyandu = async (data: Omit<Posyandu, "id" | "createdAt">) => {
-  try {
-    const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-      ...data,
-      createdAt: serverTimestamp(),
-    });
-    return docRef.id;
-  } catch (error) {
-    console.error("Error adding posyandu:", error);
-    throw error;
-  }
+export const addPosyandu = async (
+  data: Omit<Posyandu, "id" | "createdAt">
+): Promise<string> => {
+  const res = await apiRequest<{ id: string }>("/api/posyandus", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+  return res.id;
 };
 
-// Ambil Posyandu berdasarkan wilayah Puskesmas (Fungsi krusial untuk Dashboard Puskesmas)
-export const getPosyandusByPuskesmas = async (puskesmasId: string): Promise<Posyandu[]> => {
-  try {
-    const q = query(
-        collection(db, COLLECTION_NAME), 
-        where("puskesmasId", "==", puskesmasId),
-        orderBy("name", "asc")
-    );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    } as Posyandu));
-  } catch (error) {
-    console.error("Error fetching regional posyandus:", error);
-    throw error;
-  }
+export const getPosyandusByPuskesmas = async (
+  puskesmasId: string
+): Promise<Posyandu[]> => {
+  const params = new URLSearchParams({ puskesmasId });
+  const res = await apiRequest<{ posyandus: Posyandu[] }>(`/api/posyandus?${params}`);
+  return res.posyandus.map(hydrateCreatedAt);
 };
 
 export const getPosyandus = async (): Promise<Posyandu[]> => {
-  try {
-    const q = query(collection(db, COLLECTION_NAME), orderBy("name", "asc"));
-    const querySnapshot = await getDocs(q);
-    
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    } as Posyandu));
-  } catch (error) {
-    console.error("Error fetching posyandus:", error);
-    throw error;
-  }
+  const res = await apiRequest<{ posyandus: Posyandu[] }>("/api/posyandus");
+  return res.posyandus.map(hydrateCreatedAt);
 };
 
 export const getPosyanduById = async (id: string): Promise<Posyandu | null> => {
   try {
-    const docRef = doc(db, COLLECTION_NAME, id);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() } as Posyandu;
-    }
+    const res = await apiRequest<{ posyandu: Posyandu }>(
+      `/api/posyandus/${encodeURIComponent(id)}`
+    );
+    return hydrateCreatedAt(res.posyandu);
+  } catch {
     return null;
-  } catch (error) {
-    console.error("Error fetching posyandu detail:", error);
-    throw error;
   }
 };
 
-export const deletePosyandu = async (id: string) => {
-  try {
-    await deleteDoc(doc(db, COLLECTION_NAME, id));
-  } catch (error) {
-    console.error("Error deleting posyandu:", error);
-    throw error;
-  }
+export const deletePosyandu = async (id: string): Promise<void> => {
+  await apiRequest(`/api/posyandus/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 };
