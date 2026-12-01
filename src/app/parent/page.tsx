@@ -118,7 +118,11 @@ export default function ParentDashboard() {
         <div className="space-y-1">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{greeting}</p>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Ibu {userProfile?.name?.split(' ')[0]}
+              {userProfile?.name
+                ? /^ibu\b/i.test(userProfile.name)
+                  ? userProfile.name
+                  : `Ibu ${userProfile.name.split(" ")[0]}`
+                : "Ibu"}
             </h1>
         </div>
         <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center border border-slate-200 text-slate-700 font-bold text-sm">

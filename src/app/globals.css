@@ -51,16 +51,8 @@
     Biarkan warna Heading mengikuti (inherit) elemen pembungkusnya (Card putih/hitam). 
   */
   h1, h2, h3, h4, h5, h6 {
-    @apply font-bold tracking-tight; 
-    /* Warna dihilangkan agar adaptif */
-  }
-
-  /* Default text color untuk Heading di layar putih */
-  h1, h2, h3 {
-    @apply text-slate-900;
-  }
-  h4, h5, h6 {
-    @apply text-slate-800;
+    @apply font-bold tracking-tight;
+    color: inherit;
   }
 }
 

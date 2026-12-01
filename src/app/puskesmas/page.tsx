@@ -236,12 +236,12 @@ export default function PuskesmasDashboard() {
         />
         <StatsCard 
             title="Kasus Berisiko" 
-            value={stats.totalStunting} 
+            value={highRiskChildren.length} 
             icon={AlertTriangle} 
             color="rose"
-            trend="Butuh Intervensi" 
+            trend={`${stats.totalStunting} Stunting`} 
             trendUp={false}
-            highlight={stats.totalStunting > 0}
+            highlight={highRiskChildren.length > 0}
         />
         <StatsCard 
             title="Petugas Lapangan" 
@@ -272,7 +272,7 @@ export default function PuskesmasDashboard() {
             )}
          >
             <Siren className={cn("w-4 h-4", activeTab === "intervention" && "animate-pulse")} /> 
-            Zona Intervensi <span className={cn("px-1.5 py-0.5 rounded-md ml-1", activeTab === "intervention" ? "bg-rose-500 text-white" : "bg-slate-200 text-slate-500")}>{stats.totalStunting}</span>
+            Zona Intervensi <span className={cn("px-1.5 py-0.5 rounded-md ml-1", activeTab === "intervention" ? "bg-rose-500 text-white" : "bg-slate-200 text-slate-500")}>{highRiskChildren.length}</span>
          </button>
       </div>
 
@@ -335,7 +335,7 @@ export default function PuskesmasDashboard() {
             {/* Intervention List Table */}
             <Card className="overflow-hidden border-slate-100 shadow-sm rounded-3xl p-0 bg-white">
                 <div className="overflow-x-auto custom-scrollbar">
-                    <table className="w-full text-left border-collapse min-w-[800px]">
+                    <table className="w-full text-left border-collapse">
                         <thead className="bg-slate-50 border-b border-slate-100">
                             <tr>
                                 <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Identitas Balita</th>

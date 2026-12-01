@@ -227,7 +227,7 @@ export default function NutritionPage() {
       {/* 3. TABLE VIEWER CARD */}
       <Card className="border-slate-100 shadow-sm overflow-hidden bg-white rounded-3xl p-0">
          <div className="overflow-x-auto custom-scrollbar">
-            <table className="w-full text-sm text-left whitespace-nowrap min-w-[700px]">
+            <table className="w-full text-sm text-left whitespace-nowrap">
                <thead className="bg-slate-50 text-slate-400 text-[10px] font-black uppercase tracking-widest border-b border-slate-100">
                   <tr>
                      <th className="px-6 py-4 w-24">Kode</th>

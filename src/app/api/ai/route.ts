@@ -75,9 +75,8 @@ export async function POST(req: Request) {
     });
 
     // 3. MENEMBAK API MENGGUNAKAN STANDAR OPENAI
-    // Menggunakan Llama 3.3 70B (Generasi terbaru, tercepat, dan bebas error 'decommissioned')
     const response = await openai.chat.completions.create({
-      model: "llama-3.3-70b-versatile", // <-- SUDAH DIPERBARUI DI SINI
+      model: "openai/gpt-oss-120b",
       messages: [
         { role: "system", content: systemInstructionText },
         { role: "user", content: promptText }

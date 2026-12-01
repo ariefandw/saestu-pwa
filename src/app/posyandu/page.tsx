@@ -90,7 +90,11 @@ export default function KaderDashboard() {
              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{greeting},</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none">
-             Ibu {userProfile?.name?.split(' ')[0]}
+             {userProfile?.name
+               ? /^ibu\b/i.test(userProfile.name)
+                 ? userProfile.name
+                 : `Ibu ${userProfile.name.split(" ")[0]}`
+               : "Kader"}
           </h1>
         </div>
         
